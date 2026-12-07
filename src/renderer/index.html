@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>iPAStart</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">iP</div>
+      <div>
+        <h1>iPAStart</h1>
+        <p class="tagline">让 iOS 应用出现在你的桌面</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-backend" class="btn ghost" title="运行时后端设置">⚙ 后端设置</button>
+      <button id="btn-install" class="btn primary">+ 安装 iPA</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section id="empty" class="empty hidden">
+      <div class="empty-icon">📦</div>
+      <h2>还没有安装任何应用</h2>
+      <p>点击「安装 iPA」选择应用包，或将 .ipa 文件拖入此处。</p>
+      <button id="btn-install-empty" class="btn primary">选择 iPA 文件</button>
+    </section>
+
+    <section id="app-grid" class="grid"></section>
+  </main>
+
+  <!-- 安装确认弹窗 -->
+  <div id="install-modal" class="modal hidden">
+    <div class="modal-card">
+      <h2>确认安装</h2>
+      <div id="install-preview" class="preview"></div>
+      <div class="modal-actions">
+        <button id="install-cancel" class="btn ghost">取消</button>
+        <button id="install-confirm" class="btn primary">安装</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 后端设置抽屉 -->
+  <div id="backend-drawer" class="drawer hidden">
+    <div class="drawer-card">
+      <div class="drawer-head">
+        <h2>运行时后端</h2>
+        <button id="backend-close" class="btn ghost small">关闭</button>
+      </div>
+      <p class="hint">
+        iPA 依赖 iOS 私有框架，无法像 APK 那样在 x86 上原生运行。
+        请选择一种运行方式，详情见「架构说明」。
+      </p>
+      <div id="backend-list" class="backend-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

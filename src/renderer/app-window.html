@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>iPAStart 应用窗口</title>
+  <style>
+    body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #0f1115; color: #e6e9f0; height: 100vh; display: flex; align-items: center;
+      justify-content: center; text-align: center; padding: 24px; }
+    .box { max-width: 320px; }
+    .icon { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto 18px; display: block; object-fit: cover; }
+    .icon.fallback { display: grid; place-items: center; font-size: 42px; background: #232733; }
+    h2 { margin: 0 0 8px; }
+    p { color: #9299ab; font-size: 13px; line-height: 1.6; }
+    .kind { display: inline-block; margin-top: 12px; padding: 4px 10px; border-radius: 6px;
+      background: #232733; color: #9299ab; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div id="icon" class="icon fallback">📱</div>
+    <h2 id="title">应用</h2>
+    <p id="desc">正在连接运行时…</p>
+    <span id="kind" class="kind"></span>
+  </div>
+  <script>
+    const params = new URLSearchParams(location.search);
+    let cfg = {};
+    try { cfg = JSON.parse(decodeURIComponent(params.get('config') || '{}')); } catch (e) {}
+    if (cfg.iconPath) {
+      const img = document.createElement('img');
+      img.className = 'icon';
+      img.src = 'file://' + String(cfg.iconPath).replace(/\\/g, '/');
+      img.onerror = () => {};
+      document.getElementById('icon').replaceWith(img);
+    }
+    document.title = cfg.title || 'iPAStart';
+    document.getElementById('title').textContent = cfg.title || '应用';
+    const k = cfg.windowConfig?.kind || 'local-preview';
+    const desc = {
+      'device-mirror': '应用已在连接的 iOS 设备上启动。请在设备上操作，或在系统中开启屏幕镜像以在桌面显示。',
+      'cloud-stream': '正在连接云端 iOS 设备（视频流占位）。配置 IPASTART_CLOUD_ENDPOINT 后可接入实际服务。',
+      'local-preview': '当前为本地预览窗口。原生运行 iPA 需要可插拔运行时后端，详见项目架构说明。'
+    }[k] || '运行时已就绪。';
+    document.getElementById('desc').textContent = desc;
+    document.getElementById('kind').textContent = k;
+  </script>
+</body>
+</html>
