@@ -52,11 +52,13 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="${GITHUB_REF_NAME:-v0.1.0}"
-          if [ "$TAG" = "main" ]; then TAG="v0.1.0"; fi
-          echo "Uploading installers to release $TAG"
+          # tag 推送时 GITHUB_REF_NAME 即 tag；手动触发时取 package.json 版本
+          VER=$(node -p "require('./package.json').version")
+          TAG="${GITHUB_REF_NAME}"
+          if [ "$TAG" = "main" ] || [ -z "$TAG" ]; then TAG="v${VER}"; fi
+          echo "Uploading installers to release $TAG (version $VER)"
           shopt -s nullglob
-          for f in dist/*.exe dist/*.msi dist/*.dmg dist/*.pkg dist/*.zip; do
+          for f in dist/*.exe dist/*.msi dist/*.dmg dist/*.pkg dist/*.zip dist/*.blockmap; do
             echo "  -> $f"
             gh release upload "$TAG" "$f" --clobber --repo "$GITHUB_REPOSITORY" || echo "upload failed for $f"
           done

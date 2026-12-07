@@ -56,17 +56,46 @@ iPA 本质是 ZIP。解析分三步：
 - 仅通过 `preload.js` 用 `contextBridge` 暴露白名单 API。
 - 所有文件读写、子进程调用、运行时操作都发生在主进程的 IPC handler 中。
 
-## 5. 窗口体验
+## 5. WinUI 3 界面
+
+v0.2.0 起 UI 采用 WinUI 3 / Fluent Design 规范：
+
+- **Mica 材质**：主窗口为无框窗口（`frame: false`），在 Windows 11 上通过 `BrowserWindow.setBackgroundMaterial('mica')` 启用原生 Mica；CSS 层用 `backdrop-filter` 做降级。
+- **组件**：自绘标题栏（含最小化/最大化/关闭）、NavigationView（选中指示条）、CommandBar、ContentDialog、InfoBar、卡片式网格。
+- **主题**：CSS 变量定义 Light/Dark 两套令牌，偏好存于 `localStorage`。
+- **字体**：`Segoe UI Variable` 优先，跨平台回退。
+- **安全**：自绘标题栏的窗口控制经 IPC handler 调用 `BrowserWindow.fromWebContents()`，不暴露 Node 给渲染进程。
+
+## 6. 跨平台包查看器（Windows 打开 dmg / macOS 打开 exe）
+
+`core/foreign-package.js` 提供统一入口，按扩展名分派到不同解析器，并统一返回「元信息 + 图标 + 能力说明」：
+
+| 格式 | 解析器 | 实现要点 |
+| --- | --- | --- |
+| `.dmg` | `utils/dmg.js` | 读尾部 `koly` trailer（UDIF v2/v4）→ 内嵌 XML plist → `blkx` 块表（`mish`）→ 块类型（RAW/ZERO/ZLIB/BZLIB/LZFSE）→ 分区起始 +1024 处识别 HFS+（`H+`）/APFS 卷并读 UTF-16BE 卷名；支持按需解压 RAW/ZLIB 分卷 |
+| `.exe`/`.dll` | `utils/pe.js` | DOS `MZ` → `PE\0\0` → COFF/可选头（PE32/PE32+）→ 节表 → RVA 映射 → 资源目录（RT_VERSION / RT_GROUP_ICON / RT_ICON 递归下钻）→ 结构化解析 VS_VERSIONINFO、构造标准 .ico |
+| `.ipa` | 复用 `ipa-parser.js` | 见第 2 节 |
+| `.msi` | 轻量识别 | 校验 OLE2/CFB 头 `D0 CF 11 E0 A1 B1 1A E1` |
+
+> 定位澄清：这是「解析 + 查看 + 元数据/图标提取」工具，**不是**跨平台上运行异种应用的模拟器。macOS 的 `.app` 是 Mach-O/AppKit，Windows 的 `.exe` 是 Win32/PE，二者都无法在对方系统原生运行；每个解析结果都带 `capability` 字段，明确给出替代方案（虚拟机 / Wine / 云真机）。
+
+## 7. Windows 安装程序打不开的修复
+
+- 提供 **portable 便携版**（免安装、双击即用），作为安装程序被拦截时的可靠替代。
+- NSIS 改为当前用户安装（`perMachine: false`）、无需管理员权限（`requestExecutionLevel: user`）、中英文安装语言、明确快捷方式名。
+- 未签名开源程序会被 SmartScreen/杀软误报，README 提供放行与便携版指引。
+
+## 8. 窗口体验（应用独立窗口）
 
 `WindowManager` 为每个应用创建独立 `BrowserWindow`，按 iOS 竖屏比例（约 390×844）居中摆放并记住窗口。窗口内容根据后端返回的 `windowConfig.kind` 展示对应引导或视频流占位。
 
-## 6. 扩展一个新后端
+## 9. 扩展一个新后端
 
 1. 继承 `RuntimeBackend`，实现 `check/install/launch/stop/uninstall`。
 2. 在 `createBackendRegistry()` 中 `register(new YourBackend())`。
 3. 在设置抽屉中会自动列出，用户可切换。
 
-## 7. 已知限制与路线图
+## 10. 已知限制与路线图
 
 - 云真机后端目前为占位实现，需对接实际服务协议。
 - 侧载依赖外部工具链与开发者签名，不在本仓库内提供签名能力。

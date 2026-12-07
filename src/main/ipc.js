@@ -1,6 +1,6 @@
 'use strict';
 
-const { ipcMain, dialog, app, shell } = require('electron');
+const { ipcMain, dialog, app, shell, BrowserWindow } = require('electron');
 const path = require('node:path');
 
 /**
@@ -8,7 +8,7 @@ const path = require('node:path');
  * 渲染进程仅通过 preload 暴露的安全 API 调用。
  */
 function registerIpc(ctx) {
-  const { appManager, backends, windowManager, logger, state } = ctx;
+  const { appManager, backends, windowManager, logger, state, foreignPackage } = ctx;
 
   ipcMain.handle('app:getApps', () => appManager.list());
 
@@ -95,6 +95,47 @@ function registerIpc(ctx) {
 
   ipcMain.handle('app:openPath', (_e, p) => shell.showItemInFolder(p));
   ipcMain.handle('app:version', () => app.getVersion());
+
+  /* ---------- 跨平台包查看器：Windows 打开 dmg / macOS 打开 exe ---------- */
+  ipcMain.handle('foreign:choose', async () => {
+    const filters = foreignPackage
+      ? foreignPackage.openFilters()
+      : [{ name: '所有支持的包', extensions: ['dmg', 'exe', 'ipa', 'msi', 'dll'] }];
+    const r = await dialog.showOpenDialog({
+      title: '打开外部应用包',
+      filters,
+      properties: ['openFile'],
+    });
+    return r.canceled ? null : r.filePaths[0];
+  });
+
+  ipcMain.handle('foreign:inspect', (_e, filePath) => {
+    try { return { ok: true, data: foreignPackage.inspect(filePath) }; }
+    catch (err) {
+      logger.error('外部包解析失败:', err.message);
+      return { ok: false, message: err.message };
+    }
+  });
+
+  ipcMain.handle('foreign:reveal', (_e, p) => shell.showItemInFolder(p));
+
+  /* ---------- 无框窗口控制（自绘标题栏） ---------- */
+  ipcMain.handle('win:minimize', (e) => {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    if (w) w.minimize();
+  });
+  ipcMain.handle('win:maximize', (e) => {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    if (w) { w.isMaximized() ? w.unmaximize() : w.maximize(); }
+  });
+  ipcMain.handle('win:close', (e) => {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    if (w) w.close();
+  });
+  ipcMain.handle('win:isMaximized', (e) => {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    return w ? w.isMaximized() : false;
+  });
 }
 
 module.exports = { registerIpc };

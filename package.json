@@ -1,7 +1,7 @@
 {
   "name": "ipastart",
-  "version": "0.1.0",
-  "description": "Run iOS iPA apps on Windows & macOS like native desktop apps",
+  "version": "0.2.0",
+  "description": "Cross-platform iPA app manager with WinUI 3 design - open DMG on Windows and EXE on macOS",
   "main": "src/main/index.js",
   "author": "iPAStart Contributors",
   "license": "MIT",
@@ -31,7 +31,11 @@
     },
     "publish": null,
     "win": {
-      "target": ["nsis", "zip"],
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] },
+        { "target": "zip", "arch": ["x64"] }
+      ],
       "icon": "assets/icon.ico"
     },
     "mac": {
@@ -40,13 +44,21 @@
       "category": "public.app-category.utilities",
       "identity": null,
       "hardenedRuntime": false,
-      "gatekeeperAssess": false
+      "gatekeeperAssess": false,
+      "artifactName": "iPAStart-${version}-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "iPAStart",
+      "installerLanguages": ["zh_CN", "en_US"],
+      "language": "2052",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true,
+      "artifactName": "iPAStart-Setup-${version}-${arch}.${ext}"
     }
   }
 }

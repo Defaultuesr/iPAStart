@@ -9,6 +9,8 @@
 [![Built with Electron](https://img.shields.io/badge/Built%20with-Electron-478bf9.svg)](#)
 
 > 受 [ApkStart](https://github.com/yuchen0x1/apkstart) 启发 —— 把"应用管理器"的体验带给 iOS 应用包。
+>
+> **v0.2.0**：全新 WinUI 3 界面 · Windows 打开 DMG · macOS 打开 EXE
 
 </div>
 
@@ -40,13 +42,20 @@ ApkStart 能在 Windows 上直接运行 Android 的 `.apk`，是因为 Android �
 
 ## 功能特性
 
+- **🎨 WinUI 3 界面**：Mica 材质背景、NavigationView、自绘标题栏、CommandBar、InfoBar，支持明暗双主题
 - **📦 双击安装**：注册 `.ipa` 文件关联后，双击即解析 → 安装 → 加入应用列表
 - **🧩 应用管理**：列表、版本、签名信息、卸载，数据本地留存
 - **🖼️ 图标提取**：从 iPA 内部离线提取应用图标（支持 CFBundleIcons / 多尺寸 PNG）
 - **🪟 独立窗口**：每个应用打开为独立、竖屏比例的窗口（仿 ApkStart 体验）
+- **🌐 跨平台包查看器**：
+  - **Windows 打开 `.dmg`**：解析 UDIF 磁盘映像，识别 HFS+/APFS 卷、压缩方式
+  - **macOS 打开 `.exe`**：解析 PE 可执行文件，提取版本信息与图标
+  - 支持 `.ipa` / `.msi` / `.dll` / `.app`，并明确告知能否在当前平台运行
 - **🔌 可插拔后端**：运行时以插件形式接入，见 [架构说明](ARCHITECTURE.md)
-- **🪶 零解析依赖**：ZIP / plist 解析全部手写，不引入第三方解析库
+- **🪶 零解析依赖**：ZIP / plist / DMG / PE 解析全部手写，不引入第三方解析库
 - **💾 本地优先**：应用与数据都存放在用户目录 `~/.ipastart/`，不上传任何文件
+
+> 关于「打开 dmg / exe」：这是**跨平台包查看器**（解析内容、查看元信息、提取图标），不是应用运行时。异种平台的应用无法在当前系统原生运行，详见下方说明与 [架构文档](ARCHITECTURE.md)。
 
 ---
 
@@ -56,10 +65,23 @@ ApkStart 能在 Windows 上直接运行 Android 的 `.apk`，是因为 Android �
 
 前往 [Releases](../../releases) 下载对应平台安装包：
 
-| 平台 | 文件 |
-| --- | --- |
-| Windows 10/11 x64 | `iPAStart-Setup.exe` / `iPAStart-win.zip` |
-| macOS | `iPAStart.dmg` / `iPAStart-mac.zip` |
+| 平台 | 文件 | 说明 |
+| --- | --- | --- |
+| Windows 10/11 x64 | `iPAStart-Setup-0.2.0-x64.exe` | NSIS 安装程序（推荐） |
+| Windows 10/11 x64 | `iPAStart-0.2.0-portable-x64.exe` | **便携版**：免安装、双击即用（安装程序打不开时用它） |
+| Windows 10/11 x64 | `iPAStart-0.2.0-win.zip` | 解压即用 |
+| macOS (Apple Silicon) | `iPAStart-0.2.0-arm64.dmg` | dmg 安装包 |
+
+### ⚠️ Windows 上 exe 打不开 / 安装程序无法运行？
+
+开源软件未做代码签名，Windows SmartScreen 或杀毒软件可能误报并拦截。解决方法任选其一：
+
+1. **改用便携版（最简单）**：下载 `*-portable-*.exe`，无需安装，双击直接运行，通常不会触发安装程序的拦截。
+2. **放行 SmartScreen**：在 `设置 → 应用 → Windows 安全中心 → 应用和浏览器控制 → SmartScreen` 中，或在弹窗中点击「更多信息」→「仍要运行」。
+3. **添加排除项**：在 Windows 安全中心 / 第三方杀毒软件中把该文件加入白名单。
+4. **校验完整性**：对照 Release 页面文件大小，确认下载完整（未下完的文件也会打不开）。
+
+> 这些都是**未签名开源软件**在 Windows 上的普遍现象，并非 iPAStart 独有。项目不收集任何数据，源码完全公开可审计。
 
 ### 从源码运行（开发者）
 
@@ -82,7 +104,9 @@ npm run build:mac   # macOS
 1. 打开 iPAStart，点击 **「安装 iPA」** 或把 `.ipa` 拖入窗口
 2. 预览应用的名称、版本、签名信息后确认安装
 3. 在应用列表中点击图标打开独立窗口
-4. 在 **「后端设置」** 中选择运行方式（见下）
+4. 在 **「运行时后端」** 中选择运行方式（见下）
+5. 点击左侧 **「打开外部包」**：在 Windows 上选择 `.dmg`、在 macOS 上选择 `.exe`，查看元信息并提取图标
+6. 标题栏月亮/太阳图标可切换明暗主题
 
 ---
 
@@ -136,17 +160,20 @@ iPAStart/
 │   │   ├── utils/
 │   │   │   ├── zip.js        # 零依赖 ZIP 读取器
 │   │   │   ├── plist.js      # XML + 二进制 plist 解析器
+│   │   │   ├── dmg.js        # 零依赖 UDIF/DMG 读取器（Windows 打开 dmg）
+│   │   │   ├── pe.js         # 零依赖 PE/EXE 读取器（macOS 打开 exe）
 │   │   │   └── logger.js
 │   │   └── core/
 │   │       ├── ipa-parser.js # iPA 元数据/图标/签名解析
+│   │       ├── foreign-package.js # 跨平台包查看器统一入口
 │   │       ├── app-manager.js# 安装/卸载/列表
 │   │       ├── runtime-backend.js # 可插拔运行时
-│   │       ├── window-manager.js  # 独立窗口
+│   │       ├── window-manager.js  # 独立窗口 + Mica 材质
 │   │       └── store.js      # JSON 持久化
 │   ├── preload/              # 安全 IPC 桥
-│   └── renderer/             # UI（原生 HTML/CSS/JS）
+│   └── renderer/             # WinUI 3 风格 UI（HTML/CSS/JS）
 ├── scripts/build.js          # 构建自检
-├── test/                     # 解析器单元测试
+├── test/                     # 解析器单元测试（plist / dmg / pe）
 └── .github/workflows/build.yml
 ```
 

@@ -14,18 +14,30 @@ class WindowManager {
   }
 
   createMainWindow() {
+    const isWin = process.platform === 'win32';
     const win = new BrowserWindow({
-      width: 1080,
-      height: 720,
-      minWidth: 840,
-      minHeight: 560,
+      width: 1120,
+      height: 740,
+      minWidth: 900,
+      minHeight: 600,
       title: 'iPAStart',
+      // WinUI 3 风格：无框窗口 + 自绘标题栏，让 Mica 材质延伸到整个窗口
+      frame: false,
+      backgroundColor: isWin ? '#F3F3F3' : '#FFFFFF',
       webPreferences: {
         preload: path.join(__dirname, '..', 'preload', 'preload.js'),
         contextIsolation: true,
         nodeIntegration: false,
       },
     });
+
+    // Windows 11：启用原生 Mica 材质（Fluent Design 的核心视觉）
+    // setBackgroundMaterial 在 Electron 30+ / Win11 上可用；旧系统自动降级为纯色
+    if (isWin && typeof win.setBackgroundMaterial === 'function') {
+      try { win.setBackgroundMaterial('mica'); }
+      catch { try { win.setBackgroundMaterial('auto'); } catch { /* 忽略 */ } }
+    }
+
     win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
     if (process.argv.includes('--dev')) win.webContents.openDevTools();
     this.mainWindow = win;

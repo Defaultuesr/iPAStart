@@ -4,16 +4,33 @@
   <meta charset="UTF-8" />
   <title>iPAStart 应用窗口</title>
   <style>
-    body { margin: 0; font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: #0f1115; color: #e6e9f0; height: 100vh; display: flex; align-items: center;
-      justify-content: center; text-align: center; padding: 24px; }
-    .box { max-width: 320px; }
-    .icon { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto 18px; display: block; object-fit: cover; }
-    .icon.fallback { display: grid; place-items: center; font-size: 42px; background: #232733; }
-    h2 { margin: 0 0 8px; }
-    p { color: #9299ab; font-size: 13px; line-height: 1.6; }
-    .kind { display: inline-block; margin-top: 12px; padding: 4px 10px; border-radius: 6px;
-      background: #232733; color: #9299ab; font-size: 11px; }
+    :root {
+      --accent: #0067c0;
+      --bg: #f3f3f3;
+      --surface: #ffffff;
+      --stroke: rgba(0,0,0,.08);
+      --text: #1b1b1b;
+      --text-secondary: #616161;
+      --font: "Segoe UI Variable","Segoe UI","Microsoft YaHei UI","PingFang SC",system-ui,sans-serif;
+      --shadow: 0 2px 12px rgba(0,0,0,.1);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --accent: #4cc2ff; --bg: #202020; --surface: #2b2b2b;
+        --stroke: rgba(255,255,255,.09); --text: #f3f3f3; --text-secondary: #c5c5c5;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--font); background: var(--bg); color: var(--text);
+      height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px; text-align: center; }
+    .box { max-width: 320px; width: 100%; }
+    .icon { width: 96px; height: 96px; border-radius: 22px; margin: 0 auto 20px; display: block; object-fit: cover;
+      background: var(--surface); box-shadow: var(--shadow); }
+    .icon.fallback { display: grid; place-items: center; font-size: 42px; color: var(--accent); }
+    h2 { margin: 0 0 10px; font-size: 19px; font-weight: 600; }
+    p { color: var(--text-secondary); font-size: 13px; line-height: 1.65; margin: 0 0 16px; }
+    .kind { display: inline-block; padding: 5px 12px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--stroke); color: var(--text-secondary); font-size: 11px; }
   </style>
 </head>
 <body>

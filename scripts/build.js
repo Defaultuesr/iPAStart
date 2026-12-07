@@ -20,6 +20,9 @@ function checkFiles() {
     'src/renderer/app-window.html',
     'src/main/utils/zip.js',
     'src/main/utils/plist.js',
+    'src/main/utils/dmg.js',
+    'src/main/utils/pe.js',
+    'src/main/core/foreign-package.js',
   ];
   for (const f of required) {
     if (!fs.existsSync(path.join(root, f))) throw new Error(`缺少必需文件: ${f}`);
