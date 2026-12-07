@@ -29,6 +29,7 @@
     "directories": {
       "output": "dist"
     },
+    "publish": null,
     "win": {
       "target": ["nsis", "zip"],
       "icon": "assets/icon.ico"
