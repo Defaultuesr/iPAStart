@@ -33,7 +33,7 @@
     "win": {
       "target": [
         { "target": "nsis", "arch": ["x64"] },
-        { "target": "portable", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"], "artifactName": "iPAStart-${version}-portable-${arch}.${ext}" },
         { "target": "zip", "arch": ["x64"] }
       ],
       "icon": "assets/icon.ico"
