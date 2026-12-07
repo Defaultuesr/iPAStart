@@ -6,9 +6,13 @@ on:
       - 'v*'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: windows-latest
@@ -32,9 +36,27 @@ jobs:
       - name: Build
         run: npm run ${{ matrix.script }}
 
+      - name: List build output
+        shell: bash
+        run: ls -la dist/ || true
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
           path: dist/*
-          if-no-files-found: warn
+          if-no-files-found: error
+
+      - name: Attach installers to Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME:-v0.1.0}"
+          if [ "$TAG" = "main" ]; then TAG="v0.1.0"; fi
+          echo "Uploading installers to release $TAG"
+          shopt -s nullglob
+          for f in dist/*.exe dist/*.msi dist/*.dmg dist/*.pkg dist/*.zip; do
+            echo "  -> $f"
+            gh release upload "$TAG" "$f" --clobber --repo "$GITHUB_REPOSITORY" || echo "upload failed for $f"
+          done
