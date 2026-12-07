@@ -36,7 +36,7 @@ if (!TOKEN) {
  * 沙箱环境直连 api.github.com 会 502，必须用 --resolve 指向真实 IP 绕过代理 MITM；
  * 已验证 curl + --resolve + 系统 CA bundle 可正常读写 GitHub API。
  */
-function request(method, endpoint, body) {
+async function request(method, endpoint, body) {
   const args = [
     '-s',
     '-w', '\n%{http_code}',
